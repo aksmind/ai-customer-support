@@ -1,6 +1,7 @@
 
 package com.ticket.ai_customer_support.ticket.infrastructure.persistence;
 
+import com.ticket.ai_customer_support.config.AbstractIntegrationTest;
 import com.ticket.ai_customer_support.ticket.domain.Ticket;
 import com.ticket.ai_customer_support.ticket.domain.TicketCategory;
 import com.ticket.ai_customer_support.ticket.domain.TicketStatus;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(
         replace = AutoConfigureTestDatabase.Replace.NONE
 )
-class TicketRepositoryTest {
+class TicketRepositoryTest extends AbstractIntegrationTest {
 
     @Autowired
     private TicketRepository ticketRepository;
