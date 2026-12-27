@@ -1,8 +1,9 @@
-
 package com.ticket.ai_customer_support.ticket.infrastructure.messaging.consumer;
 
+import com.ticket.ai_customer_support.ticket.application.TicketEventProcessingService;
 import com.ticket.ai_customer_support.ticket.infrastructure.messaging.config.KafkaTopicConfig;
 import com.ticket.ai_customer_support.ticket.infrastructure.messaging.event.TicketCreatedEvent;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -10,7 +11,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class TicketCreatedEventConsumer {
+
+    private final TicketEventProcessingService processingService;
 
     @KafkaListener(
             topics = KafkaTopicConfig.TICKET_EVENTS_TOPIC,
@@ -20,31 +24,25 @@ public class TicketCreatedEventConsumer {
 
         TicketCreatedEvent event = record.value();
 
-        if (event.subject().startsWith("FAIL-")) {
-            log.error("Simulating processing failure for ticket: {}",
-                    event.ticketId());
-
-            throw new IllegalStateException(
-                    "Simulated failure for retry and DLT demonstration"
-            );
-        }
-
         log.info("========== KAFKA EVENT RECEIVED ==========");
-
+        log.info("Consumer Thread: {}", Thread.currentThread().getName());
         log.info("Kafka Key      : {}", record.key());
-        log.info("Topic          : {}", record.topic());
         log.info("Partition      : {}", record.partition());
         log.info("Offset         : {}", record.offset());
-
         log.info("Event ID       : {}", event.eventId());
         log.info("Ticket ID      : {}", event.ticketId());
-        log.info("Customer ID    : {}", event.customerId());
-        log.info("Subject        : {}", event.subject());
-        log.info("Category       : {}", event.category());
-        log.info("Created At     : {}", event.createdAt());
 
-        log.info("Consumer Thread : {}", Thread.currentThread().getName());
+        boolean processed = processingService.process(event);
 
+        if (!processed) {
+            log.warn(
+                    "Duplicate event skipped. Event ID: {}",
+                    event.eventId()
+            );
+            return;
+        }
+
+        log.info("Ticket event processed successfully.");
         log.info("==========================================");
     }
 }

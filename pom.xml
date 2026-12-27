@@ -160,6 +160,12 @@
 			<artifactId>spring-boot-starter-jackson</artifactId>
 		</dependency>
 
+		<!-- Kafka Testcontainers -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-kafka</artifactId>
+			<scope>test</scope>
+		</dependency>
 
 	</dependencies>
 
