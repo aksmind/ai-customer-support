@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -79,4 +80,65 @@ class TicketApiIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.status").value("OPEN"))
                 .andExpect(jsonPath("$.priority").value("NORMAL"));
     }
+
+
+    @Test
+    void updateTicketStatus_shouldPersistStatusChange() throws Exception {
+
+        UUID customerId = UUID.randomUUID();
+
+        String createRequest = """
+            {
+                "customerId": "%s",
+                "subject": "Payment not received",
+                "description": "Amount deducted but merchant has not received it.",
+                "category": "PAYMENT"
+            }
+            """.formatted(customerId);
+
+        // Create a ticket first.
+        MvcResult createResult = mockMvc.perform(
+                        post("/api/v1/tickets")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(createRequest)
+                )
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        // Extract the generated ticket ID.
+        String locationHeader =
+                createResult.getResponse().getHeader("Location");
+
+        URI location = URI.create(locationHeader);
+
+        String ticketIdValue = location.getPath()
+                .substring(location.getPath().lastIndexOf('/') + 1);
+
+        UUID ticketId = UUID.fromString(ticketIdValue);
+
+        // Update the ticket status from OPEN to IN_PROGRESS.
+        String updateRequest = """
+            {
+                "status": "IN_PROGRESS"
+            }
+            """;
+
+        mockMvc.perform(
+                        patch("/api/v1/tickets/{ticketId}/status", ticketId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(updateRequest)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketId").value(ticketId.toString()))
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+
+        // Retrieve the ticket independently to verify persistence.
+        mockMvc.perform(
+                        get("/api/v1/tickets/{ticketId}", ticketId)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketId").value(ticketId.toString()))
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+    }
+
 }
