@@ -9,9 +9,11 @@ import com.ticket.ai_customer_support.ticket.api.mapper.TicketMapper;
 import com.ticket.ai_customer_support.ticket.domain.Ticket;
 import com.ticket.ai_customer_support.ticket.domain.TicketCategory;
 import com.ticket.ai_customer_support.ticket.domain.TicketStatus;
+import com.ticket.ai_customer_support.ticket.infrastructure.messaging.event.TicketCreatedEvent;
 import com.ticket.ai_customer_support.ticket.infrastructure.persistence.TicketRepository;
 import com.ticket.ai_customer_support.ticket.infrastructure.persistence.specification.TicketSpecifications;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,6 +28,7 @@ public class TicketService {
 
     private final TicketRepository ticketRepository;
     private final TicketMapper ticketMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional
     public TicketResponse createTicket(CreateTicketRequest request) {
@@ -40,6 +43,20 @@ public class TicketService {
 
         // Persist the ticket
         Ticket savedTicket = ticketRepository.save(ticket);
+
+        // Create an immutable integration event
+        TicketCreatedEvent event = new TicketCreatedEvent(
+                UUID.randomUUID(),
+                savedTicket.getTicketId(),
+                savedTicket.getCustomerId(),
+                savedTicket.getSubject(),
+                savedTicket.getCategory(),
+                savedTicket.getCreatedAt()
+        );
+
+        // Publish a Spring application event.
+        // Kafka publishing happens after the DB transaction commits.
+        applicationEventPublisher.publishEvent(event);
 
         // Convert entity into API response
         return ticketMapper.toResponse(savedTicket);

@@ -14,6 +14,7 @@ import com.ticket.ai_customer_support.ticket.infrastructure.persistence.TicketRe
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -28,16 +29,20 @@ class TicketServiceTest {
     private TicketRepository ticketRepository;
     private TicketMapper ticketMapper;
     private TicketService ticketService;
+    private ApplicationEventPublisher publisher;
 
     @BeforeEach
     void setUp() {
 
         ticketRepository = mock(TicketRepository.class);
         ticketMapper = mock(TicketMapper.class);
+        publisher = mock(ApplicationEventPublisher.class);
+
 
         ticketService = new TicketService(
                 ticketRepository,
-                ticketMapper
+                ticketMapper,
+                publisher
         );
     }
 
