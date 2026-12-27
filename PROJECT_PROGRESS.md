@@ -1,89 +1,122 @@
 # AI Customer Support Platform – Project Progress
 
-> **Purpose:** This document is the current-state checkpoint for the project. It records completed work, verified implementation details, test results reported by the learner, outstanding tasks, and the exact next steps. Keep it synchronized with the actual GitHub repository and local code.
+> **Purpose:** This document is the source of truth for the project's current development state and learning progress. It records architecture, implementation decisions, completed work, test results, known gaps, and the next actionable tasks.
+>
+> Keep remote GitHub state separate from local changes and learner-reported results.
 
-## 1. Repository snapshot
+## 1. Repository and Environment
 
 | Field | Current value |
 |---|---|
 | Repository | https://github.com/aksmind/ai-customer-support |
 | Default branch | `main` |
-| Latest inspected commit | `501eab8edf63b9d090f1b0cca3cbd17d832e6476` |
-| Commit short SHA | `501eab8` |
+| Latest inspected remote commit | `8f4127bd8d1dc0d4488ac9445b535831303637ed` |
+| Commit short SHA | `8f4127b` |
 | Last inspected | 2026-12-27 |
-| Build tool | Maven (Maven Wrapper committed) |
+| Build tool | Maven Wrapper |
 | Java | 21 |
 | Spring Boot | 4.2.1 |
 | Database | PostgreSQL 17 |
-| Current project phase | Phase 2 – Database, persistence and API integration testing |
+| IDE | IntelliJ IDEA Community 2024.3 |
+| Operating system | Windows |
+| Current phase | Phase 2 – Database migrations and persistence, progressing into API integration testing |
 
-**Important source-alignment note:**
+### Local development commands
 
-The latest inspected GitHub commit is `501eab8`. The learner has subsequently added `TicketApiIntegrationTest` locally and reported that it passes. This latest test change has not yet been independently confirmed in the remote GitHub repository.
+Run from the project root using PowerShell:
 
-When continuing the project, inspect the latest remote commit and relevant files rather than assuming that every local change has already been pushed.
+```powershell
+.\mvnw.cmd clean install
+```
 
-## 2. Current learning position
+Run a specific test:
 
-The project is being developed incrementally as a realistic backend engineering exercise, with the eventual goal of building an AI-powered customer support platform.
+```powershell
+.\mvnw.cmd -Dtest=TicketApiIntegrationTest test
+```
 
-The implementation and learning approach is:
+The project uses Docker Desktop and PostgreSQL Testcontainers for integration testing.
+
+---
+
+## 2. Project Objective
+
+Build an AI-powered customer support and knowledge assistant using Java, Spring Boot, Kafka, PostgreSQL, and AI technologies.
+
+The platform will eventually support:
+
+- Ticket creation and lifecycle management.
+- Asynchronous ticket processing.
+- Notifications to support teams.
+- Automatic ticket categorization and priority assignment.
+- AI-generated ticket summaries.
+- Sentiment analysis.
+- Suggested support replies.
+- Retrieval-Augmented Generation (RAG) over support documentation.
+- AI agents capable of invoking approved business tools.
+- Human approval for sensitive actions.
+
+### Target architecture
+
+The initial implementation is a modular Spring Boot application. It will evolve towards an event-driven architecture.
+
+Expected high-level flow:
+
+1. Customer creates a support ticket.
+2. Ticket Service persists the ticket in PostgreSQL.
+3. Ticket Service publishes a `TicketCreated` event to Kafka.
+4. Notification Service consumes the event and notifies the support team.
+5. Ticket Processing Service consumes the event and determines category and priority.
+6. AI components later enrich the ticket with summaries, sentiment, and suggested responses.
+
+**Important architectural principle:** Ticket Service should not synchronously invoke Notification Service or Ticket Processing Service. Kafka will provide asynchronous communication and reduce direct service coupling.
+
+---
+
+## 3. Learning and Implementation Approach
+
+The project is being developed as a practical Lead Developer-level engineering exercise.
+
+For every major feature:
 
 1. Understand the business requirement.
-2. Understand the relevant concepts and design decisions.
-3. Design the implementation.
-4. Implement one manageable task at a time.
-5. Write and execute tests.
-6. Understand failure scenarios and trade-offs.
-7. Document the implementation and prepare to explain it at Lead Developer level.
+2. Understand the underlying technical concepts.
+3. Discuss architecture and trade-offs.
+4. Implement the feature incrementally.
+5. Write meaningful tests.
+6. Understand failure scenarios and production considerations.
+7. Document the implementation and its design rationale.
 
-**Current focus:**
+Prefer real-world examples and explain why a design decision is appropriate rather than merely showing code.
 
-- Spring Boot application structure.
-- Ticket domain modelling and business rules.
-- PostgreSQL and Spring Data JPA.
-- Dynamic filtering, pagination and sorting.
-- Optimistic locking.
-- REST API testing.
-- Testcontainers-based integration testing.
+Do not jump ahead to Kafka or AI implementation until the ticket service foundation is sufficiently tested.
 
-Kafka integration is planned but should not begin until the core ticket service, persistence and API foundation are sufficiently complete.
+---
 
-## 3. Verified build and infrastructure configuration
+## 4. Current Technology Stack
 
-### Maven and framework
+| Area | Technology |
+|---|---|
+| Language | Java 21 |
+| Framework | Spring Boot 4.2.1 |
+| Build | Maven |
+| API | Spring MVC / REST |
+| Persistence | Spring Data JPA / Hibernate |
+| Database | PostgreSQL 17 |
+| Database migration | Flyway |
+| Testing | JUnit 5, Mockito, AssertJ |
+| Integration testing | Spring Boot Test, MockMvc, Testcontainers |
+| API documentation | Springdoc OpenAPI |
+| Containerization | Docker / Docker Compose |
+| Future messaging | Apache Kafka / Spring Kafka |
+| Future AI integration | Spring AI / LLM APIs |
+| Future vector search | PostgreSQL pgvector or another suitable vector database |
 
-- Spring Boot parent version: `4.2.1`.
-- Java version: `21`.
-- Maven Wrapper is committed.
-- Spring MVC and Spring Data JPA are used.
-- PostgreSQL driver is included.
-- Validation, Lombok, Actuator and Springdoc OpenAPI are included.
-- Test dependencies include Spring Boot test support, Mockito and Testcontainers.
-- Spring Kafka was not present in the latest inspected `pom.xml` snapshot.
+---
 
-### PostgreSQL and local environment
+## 5. Implemented Application Structure
 
-- PostgreSQL 17 is configured through Docker Compose.
-- Database: `support_db`.
-- Local PostgreSQL port: `5432`.
-- pgAdmin is configured on port `5050`.
-- A persistent Docker volume is configured for PostgreSQL.
-- Application configuration uses `jdbc:postgresql://localhost:5432/support_db`.
-- JPA currently uses `spring.jpa.hibernate.ddl-auto=update`.
-- SQL display and formatting are enabled.
-- Open Session in View is disabled.
-- Default pageable settings include page size 20 and maximum page size 100.
-- Actuator exposes `health` and `info`.
-
-**Production-readiness observations:**
-
-- Database credentials currently used for local development should be externalized through environment variables or secrets before shared or production deployment.
-- `ddl-auto=update` is a temporary development convenience. Introduce version-controlled database migrations before production-oriented schema evolution.
-
-## 4. Implemented application structure
-
-### Application and shared exception handling
+### Application and exception handling
 
 Relevant files:
 
@@ -91,6 +124,8 @@ Relevant files:
 - `src/main/java/com/ticket/ai_customer_support/exception/GlobalExceptionHandler.java`
 - `src/main/java/com/ticket/ai_customer_support/exception/InvalidSearchParameterException.java`
 - `src/main/java/com/ticket/ai_customer_support/exception/TicketNotFoundException.java`
+
+Global exception handling is implemented for consistent API error responses.
 
 ### Ticket API
 
@@ -109,12 +144,12 @@ Implemented endpoints:
 |---|---|---|
 | POST | `/api/v1/tickets` | Create a ticket |
 | GET | `/api/v1/tickets/{ticketId}` | Retrieve a ticket |
-| GET | `/api/v1/tickets` | Search tickets with optional filters and pagination |
+| GET | `/api/v1/tickets` | Search tickets |
 | PATCH | `/api/v1/tickets/{ticketId}/status` | Update ticket status |
 
-The create endpoint returns `201 Created` and a `Location` response header.
+The create endpoint returns `201 Created` and a `Location` header.
 
-The search endpoint supports optional:
+Search supports optional filters:
 
 - `customerId`
 - `status`
@@ -130,35 +165,30 @@ Allowed sort fields:
 - `status`
 - `category`
 
-### Ticket domain, application and persistence
+### Ticket domain and application layer
 
 Relevant files:
 
-- `src/main/java/com/ticket/ai_customer_support/ticket/application/TicketService.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/domain/Ticket.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/domain/TicketCategory.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/domain/TicketPriority.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/domain/TicketStatus.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/domain/exception/InvalidTicketStatusTransitionException.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/infrastructure/persistence/TicketRepository.java`
-- `src/main/java/com/ticket/ai_customer_support/ticket/infrastructure/persistence/specification/TicketSpecifications.java`
+- `ticket/application/TicketService.java`
+- `ticket/domain/Ticket.java`
+- `ticket/domain/TicketCategory.java`
+- `ticket/domain/TicketPriority.java`
+- `ticket/domain/TicketStatus.java`
+- `ticket/domain/exception/InvalidTicketStatusTransitionException.java`
 
-Observed implementation:
+Implemented domain behavior:
 
-- `Ticket` is a JPA entity mapped to the `tickets` table.
-- Ticket ID is a generated UUID.
-- Customer ID is stored as a UUID.
-- Subject has a maximum length of 150 characters.
-- Description has a maximum length of 5,000 characters.
-- Category, status and priority are stored as strings.
-- New tickets default to `OPEN` status and `NORMAL` priority.
-- `createdAt` and `updatedAt` are populated using entity lifecycle callbacks.
-- `@Version` is used for optimistic locking.
-- Database indexes exist for `(customer_id, created_at)` and `(status, created_at)`.
-- `changeStatus` enforces the ticket status transition rules.
-- Repeating the same status is treated as an idempotent operation.
+- UUID-based ticket and customer identifiers.
+- Subject length limited to 150 characters.
+- Description length limited to 5,000 characters.
+- Enum persistence using string values.
+- New tickets default to `OPEN` and `NORMAL`.
+- `createdAt` and `updatedAt` managed through entity lifecycle callbacks.
+- Optimistic locking using `@Version`.
+- Domain-level status transition validation.
+- Repeating the current status is treated as an idempotent operation.
 
-Current ticket statuses:
+Ticket statuses:
 
 - `OPEN`
 - `IN_PROGRESS`
@@ -166,54 +196,166 @@ Current ticket statuses:
 - `RESOLVED`
 - `CLOSED`
 
-Current priorities:
+Ticket priorities:
 
 - `LOW`
 - `NORMAL`
 - `HIGH`
 - `URGENT`
 
+### Persistence layer
+
+Relevant files:
+
+- `ticket/infrastructure/persistence/TicketRepository.java`
+- `ticket/infrastructure/persistence/specification/TicketSpecifications.java`
+
 `TicketRepository` extends:
 
 - `JpaRepository<Ticket, UUID>`
 - `JpaSpecificationExecutor<Ticket>`
 
-`TicketSpecifications.withFilters` dynamically builds predicates for optional customer, status and category filters.
+Dynamic filtering is implemented using JPA Specifications.
 
-`TicketService` provides transactional operations for:
+Database indexes support:
 
-- Creating tickets.
-- Retrieving tickets by ID.
-- Searching tickets.
-- Updating ticket status.
+- `(customer_id, created_at)`
+- `(status, created_at)`
 
-The status update operation flushes the repository before mapping the response.
+---
 
-## 5. Testing implementation and current status
+## 6. Database Configuration and Flyway
+
+### Local PostgreSQL database
+
+| Property | Value |
+|---|---|
+| Database | `support_db` |
+| Username | `support_user` |
+| Port | `5432` |
+| PostgreSQL version | 17 |
+| Existing ticket records before Flyway | 8 |
+
+The existing local database must be preserved. Do not drop or recreate it during migration work.
+
+### Flyway integration
+
+Flyway has been introduced for version-controlled database schema management.
+
+Dependencies:
+
+- `spring-boot-starter-flyway`
+- `flyway-database-postgresql`
+
+**Important Spring Boot 4 detail:** The Flyway engine dependency alone is not sufficient for Spring Boot's Flyway auto-configuration integration. The Spring Boot Flyway starter provides the required integration.
+
+### Migration configuration
+
+Permanent configuration in `application.properties`:
+
+```properties
+# JPA Configuration
+spring.jpa.hibernate.ddl-auto=validate
+
+# Flyway Configuration
+spring.flyway.enabled=true
+spring.flyway.locations=classpath:db/migration
+```
+
+Hibernate uses `validate` rather than `update` because Flyway owns schema changes.
+
+### Initial migration
+
+File:
+
+`src/main/resources/db/migration/V1__create_tickets_table.sql`
+
+The migration creates:
+
+- `tickets` table.
+- UUID primary key.
+- Customer ID.
+- Subject and description.
+- Category, status and priority.
+- Creation and update timestamps.
+- Optimistic locking version column.
+- Category, status and priority check constraints.
+- Customer/creation-date index.
+- Status/creation-date index.
+
+### Existing database baseline
+
+The existing local database already contained the tickets table and eight records.
+
+To preserve it, Flyway was configured temporarily with:
+
+```properties
+spring.flyway.baseline-on-migrate=true
+spring.flyway.baseline-version=1
+```
+
+The learner executed:
+
+```sql
+SELECT * FROM flyway_schema_history;
+```
+
+The result confirmed:
+
+| Field | Value |
+|---|---|
+| Version | `1` |
+| Type | `BASELINE` |
+| Description | `<< Flyway Baseline >>` |
+| Success | `true` |
+
+This confirms that the existing local database was baselined at version 1.
+
+**What this means:**
+
+- Existing local database: Flyway records the baseline and does not execute V1 against the existing tables.
+- Fresh Testcontainers database: Flyway executes V1 and creates the schema from scratch.
+- Baseline does not execute or validate the V1 SQL against the existing schema. The schema must be compared with the migration definition.
+
+The temporary baseline properties should be removed after the one-time baseline operation. Keep Flyway enabled and Hibernate schema validation enabled.
+
+### Flyway implementation status
+
+- [x] Add Flyway dependencies.
+- [x] Add V1 migration.
+- [x] Change Hibernate DDL mode to `validate`.
+- [x] Preserve the existing local database.
+- [x] Successfully baseline the existing database at version 1.
+- [x] Run `mvn clean install` successfully after Flyway changes.
+- [x] Add `FlywayMigrationTest` for fresh database migration verification.
+- [ ] Confirm the existing local ticket count remains 8.
+- [ ] Confirm temporary baseline properties have been removed.
+- [ ] Explicitly review the fresh database migration test result if further verification is needed.
+
+---
+
+## 7. Testing Implementation
 
 ### Existing test files
 
-The project contains the following test files:
-
-- `src/test/java/com/ticket/ai_customer_support/AiCustomerSupportApplicationTests.java`
-- `src/test/java/com/ticket/ai_customer_support/ticket/api/TicketControllerTest.java`
-- `src/test/java/com/ticket/ai_customer_support/ticket/application/TicketServiceTest.java`
-- `src/test/java/com/ticket/ai_customer_support/ticket/infrastructure/persistence/TicketRepositoryTest.java`
-- `src/test/java/com/ticket/ai_customer_support/ticket/infrastructure/persistence/TicketOptimisticLockingTest.java`
-- `src/test/java/com/ticket/ai_customer_support/config/AbstractIntegrationTest.java`
-- `src/test/java/com/ticket/ai_customer_support/ticket/api/TicketApiIntegrationTest.java` (latest locally added test; remote presence not yet confirmed)
+- `AiCustomerSupportApplicationTests.java`
+- `ticket/api/TicketControllerTest.java`
+- `ticket/application/TicketServiceTest.java`
+- `ticket/infrastructure/persistence/TicketRepositoryTest.java`
+- `ticket/infrastructure/persistence/TicketOptimisticLockingTest.java`
+- `ticket/infrastructure/persistence/FlywayMigrationTest.java`
+- `ticket/api/TicketApiIntegrationTest.java`
+- `config/AbstractIntegrationTest.java`
 
 ### Controller tests
 
 `TicketControllerTest` uses:
 
-- `@WebMvcTest(TicketController.class)`
+- `@WebMvcTest`
 - `MockMvc`
-- `@MockitoBean TicketService`
+- `@MockitoBean`
 
-It tests controller behavior using a mocked service, including successful creation, validation failures, missing tickets, invalid UUIDs, pagination/sorting and invalid status transitions.
-
-These are controller-slice tests. They do not verify actual database persistence.
+It verifies controller behavior without starting the full persistence stack.
 
 ### Repository tests
 
@@ -222,19 +364,16 @@ These are controller-slice tests. They do not verify actual database persistence
 - `@DataJpaTest`
 - PostgreSQL Testcontainers
 - `TestEntityManager`
-- Real JPA repository operations
 
-Coverage includes saving and retrieving tickets, enum persistence, customer-specific queries, pagination and dynamic filtering.
+It verifies real database persistence, retrieval, pagination, and dynamic filtering.
 
-The test `findAll_shouldReturnMatchingTicketsWhenSomeFiltersAreMissing` previously failed because the expected number of matching tickets did not match the actual result. The learner fixed this issue.
+A previous filtering test failed because the expected number of matching records did not match the actual result. The learner fixed the issue.
 
-### Optimistic locking test
+### Optimistic locking
 
-`TicketOptimisticLockingTest` verifies concurrent update behavior using separate transactions.
+`TicketOptimisticLockingTest` verifies concurrent update behavior using `@Version`.
 
-The test uses `@Version`-based optimistic locking and checks that a stale update produces an `ObjectOptimisticLockingFailureException`.
-
-A previous compilation issue occurred because the entity uses `getTicketId()`, not `getId()`. This was corrected.
+The test checks that a stale update results in an `ObjectOptimisticLockingFailureException`.
 
 ### Shared Testcontainers configuration
 
@@ -242,176 +381,198 @@ File:
 
 `src/test/java/com/ticket/ai_customer_support/config/AbstractIntegrationTest.java`
 
-The base class starts a static PostgreSQL container:
+The base class starts a shared PostgreSQL container:
 
 - Image: `postgres:17-alpine`
 - Database: `support_test_db`
 - Username: `support_test_user`
 - Password: `support_test_password`
 
-It registers the container's JDBC URL, username, password and driver class through `@DynamicPropertySource`.
+Dynamic properties register the container's JDBC URL and credentials.
 
-**Reason for this design:**
+A shared static container is used to avoid a container lifecycle issue where Spring's cached application context continued referencing a stopped container.
 
-An earlier test lifecycle issue occurred when a container was stopped after a test class while Spring's cached application context still referenced its old mapped port.
-
-The shared static-container approach keeps the container alive across test classes that reuse the Spring context.
-
-### New API integration test
+### API integration tests
 
 File:
 
 `src/test/java/com/ticket/ai_customer_support/ticket/api/TicketApiIntegrationTest.java`
 
-Annotations:
+Uses:
 
 - `@SpringBootTest`
 - `@AutoConfigureMockMvc`
-- Extends `AbstractIntegrationTest`
+- Shared PostgreSQL Testcontainers configuration.
 
-Test method:
+The test suite covers:
 
-`createTicket_shouldPersistTicketAndAllowRetrieval`
+1. Creating a ticket and retrieving the persisted ticket.
+2. Updating ticket status.
+3. Returning 404 when a ticket does not exist.
+4. Returning 400 for an invalid request.
+5. Returning 409 for an invalid status transition.
+6. Searching tickets and returning only matching records.
 
-The test performs the following flow:
+These tests exercise the actual controller, service, repository, and database rather than mocking the persistence layer.
 
-1. Generates a customer UUID.
-2. Sends a POST request to `/api/v1/tickets`.
-3. Verifies the `201 Created` response.
-4. Verifies the `Location` response header.
-5. Verifies the returned customer ID, subject, category, status and priority.
-6. Extracts the generated ticket ID from the Location header.
-7. Sends a separate GET request to `/api/v1/tickets/{ticketId}`.
-8. Verifies that the ticket can be retrieved with the expected persisted data.
+The test class deliberately avoids class-level `@Transactional`, so the create request can commit before the subsequent GET request.
 
-The test deliberately does not use `@Transactional` at the test-class level. The create request must commit its transaction before the subsequent GET request reads the ticket.
+### Flyway migration test
 
-**Why this test matters:**
+File:
 
-Unlike `TicketControllerTest`, this test loads the full Spring application context and uses the real service, repository and PostgreSQL Testcontainer. It verifies the end-to-end application request flow without mocking the persistence layer.
+`src/test/java/com/ticket/ai_customer_support/ticket/infrastructure/persistence/FlywayMigrationTest.java`
 
-### Test execution results
+The test verifies:
 
-| Test/build activity | Reported result |
+- The `tickets` table exists.
+- The expected indexes exist.
+- Flyway records successful version 1 migration.
+
+This test is particularly important because it uses a fresh Testcontainers database. Unlike the local database, the test database should execute V1 rather than merely baseline an existing schema.
+
+### Test execution status
+
+| Test/build activity | Status |
 |---|---|
-| Repository test fix | Learner reported the issue fixed |
-| Optimistic locking test | Added and compilation issue corrected |
-| Shared Testcontainers configuration | Added to address container lifecycle issue |
-| `mvnw.cmd clean install` | Learner reported successful execution before the latest API integration test was added |
-| `TicketApiIntegrationTest` | Learner reported successful targeted execution |
+| Repository filtering test fix | Learner reported fixed |
+| Optimistic locking test | Implemented |
+| API integration tests | Learner reported targeted test success |
+| Local Flyway baseline | Confirmed successful |
+| Full `mvn clean install` after Flyway changes | **Successful – learner confirmed** |
+| Fresh database migration test | Included in full build; explicit individual test result not separately recorded |
 
-Latest targeted command:
+The full Maven build was reported successful after the Flyway changes.
 
-```powershell
-.\mvnw.cmd -Dtest=TicketApiIntegrationTest test
-```
-
-**Verification distinction:** These results are learner-reported. The assistant has not independently executed Maven against the learner's local environment.
-
-The next full build should be run after all recent changes:
-
-```powershell
-.\mvnw.cmd clean install
-```
-
-## 6. Phase status
-
-| Phase | Status | Notes |
-|---|---|---|
-| 0 – Repository audit and foundation | Completed / ongoing maintenance | Repository, Maven, Java, Spring Boot and PostgreSQL foundation established. |
-| 1 – Domain modelling and core ticket functionality | Substantially implemented | Ticket entity, status transitions, create/get/update operations exist. |
-| 2 – Database and persistence | In progress | JPA, PostgreSQL, dynamic specifications, pagination, optimistic locking and Testcontainers tests implemented. |
-| 3 – REST API engineering and testing | In progress | CRUD-related API operations, validation, exception handling, controller tests and first full API integration test exist. |
-| 4 – Spring Boot internals and security | Not started as a dedicated phase | Actuator configured. Security and JWT authorization remain future work. |
-| 5 – Kafka fundamentals and first integration | Not started | Spring Kafka integration is still pending. |
-| 6 – Advanced Kafka and reliability | Not started | Depends on initial Kafka integration. |
-| 7 – Asynchronous business workflows | Not started | Depends on event-driven integration. |
-| 8 – Microservices evolution | Not started | Current implementation is a modular Spring Boot application. |
-| 9 – Distributed systems and resilience | Not started | To be introduced as the architecture evolves. |
-| 10 – AI integration | Planned | LLM-based classification, summaries and suggested replies are future capabilities. |
-| 11 – Caching and performance | Not started | Establish performance baselines before optimization. |
-| 12 – Observability and monitoring | Partially implemented | Actuator health/info configured. Metrics and distributed tracing remain future work. |
-| 13 – Testing, deployment and DevOps | In progress | Maven Wrapper, Docker Compose, unit/slice tests and integration testing exist. CI/CD and deployment remain future work. |
-| 14 – Production readiness and Lead Developer review | Not started | Final architecture, reliability, security and operational review. |
-
-## 7. Known gaps and future review items
-
-These are planned engineering reviews, not necessarily confirmed defects.
-
-1. **Repository synchronization:** Confirm that the latest local changes, especially `TicketApiIntegrationTest`, are pushed to GitHub.
-2. **Full test baseline:** Run `.\mvnw.cmd clean install` and record the final result.
-3. **Database migrations:** Introduce Flyway or Liquibase instead of relying on `ddl-auto=update`.
-4. **Secrets management:** Externalize database credentials.
-5. **Customer ownership:** Decide whether customer identity remains an external service identifier or becomes a locally owned Customer model.
-6. **Ticket lifecycle:** Test every allowed and rejected status transition.
-7. **Priority management:** Define who or what can change ticket priority after creation.
-8. **Audit history:** Design a way to record status, assignment and other important changes.
-9. **API contract:** Review validation responses, pagination metadata, sorting and OpenAPI consistency.
-10. **Concurrency:** Verify optimistic locking behavior under concurrent updates.
-11. **Database query performance:** Review generated SQL and query plans before adding more indexes.
-12. **Dependency compatibility:** Verify Springdoc and other dependency versions against the selected Spring Boot version.
-13. **Security:** Add authentication, authorization and API security before exposing the application beyond local development.
-14. **Kafka reliability:** When Kafka is introduced, cover retries, idempotency, dead-letter topics, delivery semantics and event consistency.
-
-## 8. Immediate next-session plan
-
-Continue in this order:
-
-1. Confirm that `TicketApiIntegrationTest` is present in the latest GitHub commit.
-2. Run the full Maven build and test suite.
-3. Review the remaining API integration-test coverage.
-4. Add integration tests for important scenarios such as validation failure, ticket not found and status updates.
-5. Review the current persistence implementation and database schema.
-6. Discuss database migration strategy and introduce Flyway or Liquibase when appropriate.
-7. Review API behavior and edge cases.
-8. Once the ticket service foundation is sufficiently tested, begin Kafka integration.
-
-Do not jump to Kafka simply because it is part of the overall project vision. First establish a reliable ticket service and a verified persistence/API foundation.
-
-## 9. Architecture and implementation decisions
-
-| Decision | Current approach | Revisit when |
-|---|---|---|
-| Initial deployment model | Modular Spring Boot application | Independent deployment or scaling becomes necessary. |
-| Primary database | PostgreSQL | A specific workload requires a different storage model. |
-| Persistence | Spring Data JPA | Query complexity or measured performance justifies another approach. |
-| Dynamic search | JPA Specifications | Search requirements become more complex. |
-| Identifiers | UUID | Cross-system identity requirements change. |
-| Concurrency control | Optimistic locking with `@Version` | Concurrency tests reveal additional requirements. |
-| Pagination | Spring `Pageable` | Large-scale traversal requires keyset pagination. |
-| Ticket lifecycle | Domain method `changeStatus` | Business lifecycle requirements change. |
-| Local schema management | Hibernate `ddl-auto=update` | Before controlled team/production schema evolution. |
-| Integration testing | Spring Boot Test + MockMvc + PostgreSQL Testcontainers | Additional infrastructure or external dependencies need integration testing. |
-| API testing strategy | Controller slice tests plus full application integration tests | More endpoint and workflow coverage is required. |
-
-## 10. Latest handoff checkpoint
-
-- **Current phase:** Phase 2 – Database and persistence, progressing into Phase 3 API integration testing.
-- **Completed in the latest learning session:** Added a full API integration test for ticket creation and retrieval.
-- **Latest test result:** Learner reported that `TicketApiIntegrationTest` passed.
-- **Important implementation detail:** The test uses `@SpringBootTest`, `@AutoConfigureMockMvc` and the shared PostgreSQL Testcontainer base class. It does not mock the service or repository.
-- **Next exact task:** Synchronize the latest local test with GitHub, run the complete Maven build, and continue API integration-test coverage.
-- **Do not start Kafka yet:** Complete the current ticket service foundation first.
-
-For a new conversation, inspect the latest GitHub code before continuing. If the latest local changes are not pushed, request the relevant files or ask the learner to push them.
-
-## 11. Update log
-
-| Date | Update |
-|---|---|
-| 2026-12-27 | Initial progress document created from the earlier inspected GitHub snapshot. |
-| 2026-12-27 | Updated repository checkpoint to reflect the latest inspected commit `501eab8`. Corrected the previously stale repository history note. |
-| 2026-12-27 | Recorded the shared PostgreSQL Testcontainers setup and optimistic locking test. |
-| 2026-12-27 | Added the `TicketApiIntegrationTest` checkpoint. Learner reported successful execution of `.\mvnw.cmd -Dtest=TicketApiIntegrationTest test`. Remote synchronization of this latest test remains to be confirmed. |
+The assistant does not independently execute Maven on the learner's local machine. Test results are recorded based on the actual execution results shared by the learner.
 
 ---
 
-## Maintenance rules
+## 8. Current Phase Status
+
+| Phase | Status |
+|---|---|
+| Repository and project foundation | Completed |
+| Ticket domain and core functionality | Substantially implemented |
+| PostgreSQL persistence | Implemented |
+| Dynamic filtering and pagination | Implemented |
+| Optimistic locking | Implemented |
+| Database migration with Flyway | Implemented; baseline and full build successful |
+| REST API integration testing | In progress |
+| Kafka fundamentals and first integration | Not started |
+| Advanced Kafka and reliability | Not started |
+| Asynchronous notification and processing workflows | Not started |
+| Microservices evolution | Planned |
+| Distributed systems and resilience | Planned |
+| Spring AI / LLM integration | Planned |
+| RAG and vector search | Planned |
+| AI agents and tool calling | Planned |
+| Observability and monitoring | Partially implemented |
+| Security and authorization | Not started |
+| Deployment and production readiness | Planned |
+
+---
+
+## 9. Important Engineering Decisions
+
+| Concern | Current decision |
+|---|---|
+| Initial architecture | Modular Spring Boot application |
+| Primary database | PostgreSQL |
+| ORM | Hibernate / Spring Data JPA |
+| Dynamic filtering | JPA Specifications |
+| Identifier strategy | UUID |
+| Concurrency | Optimistic locking |
+| API pagination | Spring `Pageable` |
+| Ticket lifecycle | Domain-level status transition method |
+| Schema management | Flyway |
+| Hibernate DDL mode | `validate` |
+| Integration testing | PostgreSQL Testcontainers |
+| Future inter-service communication | Kafka events |
+| Future AI integration | Spring AI and LLM APIs |
+
+### Decisions to revisit
+
+- Whether customer identity should remain an external service identifier or become a locally owned Customer model.
+- Whether ticket status changes require a dedicated audit-history table.
+- Whether priority changes should be manual, rule-based, or AI-assisted.
+- Whether high-volume ticket searches will require keyset pagination.
+- Whether the outbox pattern should be introduced when Kafka publishing is implemented.
+
+---
+
+## 10. Known Gaps and Production Considerations
+
+1. Externalize local database credentials using environment variables or secrets.
+2. Verify the existing local ticket count remains unchanged after baseline.
+3. Confirm temporary Flyway baseline properties have been removed.
+4. Test every allowed and rejected ticket status transition.
+5. Review validation and error response consistency.
+6. Review API contract and OpenAPI documentation.
+7. Add audit history for important ticket changes.
+8. Review database indexes using realistic queries and execution plans.
+9. Add authentication and authorization before external exposure.
+10. Add Kafka retries, idempotent consumers, dead-letter topics, and event consistency.
+11. Add metrics, distributed tracing, and structured logging.
+12. Establish performance baselines before optimization.
+13. Add CI/CD and deployment automation.
+
+These are future review items, not necessarily confirmed defects.
+
+---
+
+## 11. Immediate Next-Session Plan
+
+Continue in this order:
+
+1. Confirm the local database still contains all 8 tickets.
+2. Confirm the temporary Flyway baseline properties have been removed.
+3. Review the Flyway migration test and the full Maven test report.
+4. Review the complete API integration-test coverage.
+5. Inspect the final schema and persistence behavior.
+6. Address any remaining API or database edge cases.
+7. Update this document with any additional verification.
+8. Once the ticket service foundation is stable, begin Kafka integration.
+
+**Next major learning phase: Kafka integration with Spring Boot.**
+
+Before implementation, understand:
+
+- Why Kafka is needed in this architecture.
+- Producers, consumers, brokers, topics and partitions.
+- Message keys and ordering.
+- Consumer groups and offset management.
+- Delivery semantics.
+- Retry and dead-letter strategies.
+- Idempotent event processing.
+
+Then implement the first `TicketCreated` event flow.
+
+---
+
+## 12. Update Log
+
+| Date | Update |
+|---|---|
+| 2026-12-27 | Initial project progress document created. |
+| 2026-12-27 | Ticket domain, persistence, API, and integration-testing progress documented. |
+| 2026-12-27 | API integration tests added for ticket creation, retrieval, status update, validation, and search. |
+| 2026-12-27 | Remote repository checkpoint advanced to commit `8f4127b` (`added flyway migration`). |
+| 2026-12-27 | Flyway integration and V1 ticket-table migration added. |
+| 2026-12-27 | Spring Boot 4 Flyway starter integration addressed. |
+| 2026-12-27 | Existing local database successfully baselined at version 1; existing data preserved. |
+| 2026-12-27 | Full `mvn clean install` reported successful after Flyway changes. |
+| 2026-12-27 | Flyway implementation checkpoint completed; next focus is final API/persistence review before Kafka integration. |
+
+---
+
+## Maintenance Rules
 
 1. Update this document after every meaningful development session.
-2. Keep the latest inspected commit SHA accurate.
-3. Distinguish remote repository facts from local changes and learner-reported test results.
-4. Never mark a test as independently verified unless its actual execution result is available.
-5. Update the phase status when meaningful work is completed.
-6. Keep the immediate next-session plan specific and actionable.
-7. Do not mark future architecture or implementation work as completed merely because it has been discussed.
+2. Keep the latest inspected remote commit SHA accurate.
+3. Distinguish remote repository state from local uncommitted changes.
+4. Record test results only when actual execution output is available.
+5. Never mark a planned feature as implemented merely because it has been discussed.
+6. Keep the immediate next-session plan actionable.
+7. Preserve existing local database data unless an explicitly approved migration strategy says otherwise.
+8. Continue with one manageable implementation task at a time.
