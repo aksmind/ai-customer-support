@@ -1,0 +1,302 @@
+
+openapi: 3.1.0
+
+info:
+  title: Customer Support Ticket API
+  description: API for managing customer support tickets
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+tags:
+  - name: Tickets
+    description: Ticket management operations
+
+paths:
+
+  /api/v1/tickets:
+
+    post:
+      tags:
+        - Tickets
+      summary: Create a support ticket
+      operationId: createTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+      responses:
+        '201':
+          description: Ticket created successfully
+          required: true
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    get:
+      tags:
+        - Tickets
+      summary: Search and retrieve tickets
+      operationId: getTickets
+      parameters:
+        - name: customerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/TicketStatus'
+        - name: category
+          in: query
+          schema:
+            $ref: '#/components/schemas/TicketCategory'
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: sort
+          in: query
+          description: >
+            Sort field and direction.
+            Supported fields: createdAt, updatedAt, subject, status, category.
+            Example: createdAt,desc
+          schema:
+            type: string
+            default: createdAt,desc
+      responses:
+        '200':
+          description: Tickets retrieved successfully
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketPage'
+
+  /api/v1/tickets/{ticketId}:
+
+    get:
+      tags:
+        - Tickets
+      summary: Retrieve ticket by ID
+      operationId: getTicketById
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ticket retrieved successfully
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/tickets/{ticketId}/status:
+
+    patch:
+      tags:
+        - Tickets
+      summary: Update ticket status
+      operationId: updateTicketStatus
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTicketStatusRequest'
+      responses:
+        '200':
+          description: Ticket status updated successfully
+          required: true
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+components:
+
+  schemas:
+
+    CreateTicketRequest:
+      type: object
+      required:
+        - customerId
+        - subject
+        - description
+        - category
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        subject:
+          type: string
+          minLength: 5
+          maxLength: 150
+        description:
+          type: string
+          minLength: 10
+          maxLength: 5000
+        category:
+          $ref: '#/components/schemas/TicketCategory'
+
+    UpdateTicketStatusRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+
+    TicketResponse:
+      type: object
+      properties:
+        ticketId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        description:
+          type: string
+        category:
+          $ref: '#/components/schemas/TicketCategory'
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        priority:
+          $ref: '#/components/schemas/TicketPriority'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TicketPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+
+    TicketCategory:
+      type: string
+      enum:
+        - PAYMENT
+        - ACCOUNT
+        - CARD
+        - REFUND
+        - OTHER
+
+    TicketStatus:
+      type: string
+      enum:
+        - OPEN
+        - IN_PROGRESS
+        - WAITING_FOR_CUSTOMER
+        - RESOLVED
+        - CLOSED
+
+    TicketPriority:
+      type: string
+      enum:
+        - LOW
+        - NORMAL
+        - HIGH
+        - URGENT
+
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+
+  responses:
+
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    Conflict:
+      description: Business rule conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
