@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b2d">
+  <title>SupportDesk | Ticket Portal</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="SupportDesk home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-copy"><strong>SupportDesk</strong><small>Customer support portal</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="environment-pill"><span class="pulse-dot"></span> Local environment</span>
+        <button class="button button-quiet button-small" id="refreshButton" type="button" title="Refresh ticket list">
+          <span class="button-icon" aria-hidden="true">↻</span> Refresh
+        </button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">TICKET MANAGEMENT</p>
+          <h1>Ticket workspace</h1>
+          <p class="page-subtitle">Browse support tickets, submit a ticket using JSON, and inspect its latest status.</p>
+        </div>
+        <div class="heading-stat" aria-live="polite">
+          <span class="stat-label">Tickets in system</span>
+          <strong id="totalTickets">—</strong>
+        </div>
+      </section>
+
+      <div class="notice notice-error" id="globalError" role="alert" hidden></div>
+
+      <section class="workspace-grid">
+        <div class="main-column">
+          <section class="panel tickets-panel" aria-labelledby="ticketsHeading">
+            <div class="panel-heading">
+              <div>
+                <div class="section-kicker">OVERVIEW</div>
+                <h2 id="ticketsHeading">All tickets</h2>
+                <p class="panel-description">Select a ticket to view its complete details.</p>
+              </div>
+              <span class="live-label"><span class="live-dot"></span> Live data</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="ticket-table">
+                <thead>
+                  <tr><th scope="col">Ticket ID</th><th scope="col">Current status</th></tr>
+                </thead>
+                <tbody id="ticketRows">
+                  <tr><td colspan="2" class="table-message">Loading tickets…</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-footer">
+              <span id="ticketRange" class="muted-text">Loading…</span>
+              <div class="pagination-controls">
+                <label class="sr-only" for="pageSize">Tickets per page</label>
+                <select id="pageSize" class="select-compact" aria-label="Tickets per page">
+                  <option value="20">20 / page</option>
+                  <option value="50">50 / page</option>
+                  <option value="100" selected>100 / page</option>
+                </select>
+                <button class="button button-outline button-small" id="previousPage" type="button" disabled>Previous</button>
+                <span id="pageIndicator" class="page-indicator">Page 1 of 1</span>
+                <button class="button button-outline button-small" id="nextPage" type="button" disabled>Next</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel track-panel" aria-labelledby="trackHeading">
+            <div class="panel-heading compact-heading">
+              <div>
+                <div class="section-kicker">QUICK LOOKUP</div>
+                <h2 id="trackHeading">Track a ticket</h2>
+              </div>
+              <span class="heading-icon" aria-hidden="true">⌕</span>
+            </div>
+            <p class="panel-description">Paste a ticket UUID to retrieve its latest status and details.</p>
+            <div class="lookup-row">
+              <label class="sr-only" for="ticketLookupId">Ticket UUID</label>
+              <input id="ticketLookupId" class="text-input mono-input" type="text" placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000" autocomplete="off" spellcheck="false">
+              <button class="button button-primary" id="lookupButton" type="button">Check status <span aria-hidden="true">→</span></button>
+            </div>
+            <p id="lookupMessage" class="inline-message" aria-live="polite"></p>
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section class="panel create-panel" aria-labelledby="createHeading">
+            <div class="panel-heading">
+              <div>
+                <div class="section-kicker">NEW REQUEST</div>
+                <h2 id="createHeading">Create a ticket</h2>
+                <p class="panel-description">Enter the request body as JSON. The backend validates the fields.</p>
+              </div>
+              <span class="heading-icon create-icon" aria-hidden="true">＋</span>
+            </div>
+
+            <form id="createTicketForm" novalidate>
+              <div class="editor-toolbar">
+                <span><span class="json-dot"></span> application/json</span>
+                <div class="editor-actions">
+                  <button class="text-button" type="button" id="formatJsonButton">Format</button>
+                  <button class="text-button" type="button" id="sampleJsonButton">Load sample</button>
+                </div>
+              </div>
+              <label class="sr-only" for="requestJson">Create ticket request JSON</label>
+              <textarea id="requestJson" class="json-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="jsonHelp"></textarea>
+              <div class="editor-footer">
+                <span id="jsonHelp">Required: customerId, subject, description, category</span>
+                <span id="jsonLineCount">JSON</span>
+              </div>
+              <div id="createMessage" class="notice" role="status" hidden></div>
+              <button class="button button-primary submit-button" id="submitTicketButton" type="submit">
+                <span>Create ticket</span><span aria-hidden="true">→</span>
+              </button>
+            </form>
+            <div class="category-hint">
+              <strong>Supported categories</strong>
+              <div class="category-tags"><span>PAYMENT</span><span>ACCOUNT</span><span>CARD</span><span>REFUND</span><span>OTHER</span></div>
+            </div>
+          </section>
+
+          <section class="help-card">
+            <div class="help-icon" aria-hidden="true">i</div>
+            <div><strong>How it works</strong><p>Tickets are saved through your existing Spring Boot API. The list refreshes after a successful creation.</p></div>
+          </section>
+        </aside>
+      </section>
+
+      <footer class="page-footer">
+        <span>SupportDesk</span><span>Ticket data is served by the local Spring Boot API.</span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog class="detail-dialog" id="ticketDialog" aria-labelledby="detailTitle">
+    <div class="dialog-header">
+      <div><p class="eyebrow">TICKET DETAILS</p><h2 id="detailTitle">Ticket</h2></div>
+      <button class="icon-button" id="closeDialogButton" type="button" aria-label="Close ticket details">×</button>
+    </div>
+    <div id="detailContent" class="detail-content"></div>
+    <div class="dialog-footer">
+      <span class="muted-text" id="detailUpdatedAt"></span>
+      <button class="button button-outline" id="copyTicketIdButton" type="button">Copy ticket ID</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

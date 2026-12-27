@@ -1,0 +1,58 @@
+SUPPORTDESK FRONTEND - INSTALLATION
+
+This package is designed for the current Spring Boot project:
+https://github.com/aksmind/ai-customer-support
+
+INSTALL
+1. Extract the contents of this ZIP directly into:
+   src/main/resources/static/
+
+2. The resulting structure must be:
+   src/main/resources/static/
+     index.html
+     openapi.yaml           (keep your existing file)
+     css/style.css
+     js/app.js
+
+3. Do not replace or delete your existing openapi.yaml.
+
+4. Start PostgreSQL if it is not already running:
+   docker compose up -d
+
+5. Start the Spring Boot application with JDK 21:
+   .\mvnw.cmd spring-boot:run
+
+6. Open:
+   http://localhost:8080/
+
+API CONTRACT USED
+- GET  /api/v1/tickets?page=0&size=100&sort=createdAt,desc
+- POST /api/v1/tickets
+- GET  /api/v1/tickets/{ticketId}
+
+The UI relies only on these existing endpoints and the current DTOs:
+- TicketPageResponse: content, page, size, totalElements, totalPages, first, last
+- TicketResponse: ticketId, customerId, subject, description, category, status,
+  priority, createdAt, updatedAt
+
+No controller, service, repository, database, Maven or Docker changes are required.
+
+FEATURES
+- Lists all tickets through server-side pagination (20, 50 or 100 per page).
+- Shows ticket ID and current status in the list.
+- Accepts new ticket input as raw JSON (not individual form fields).
+- Creates a ticket using the existing POST API, refreshes the list, and opens
+  the newly created ticket's details.
+- Looks up a ticket by UUID to check its latest status.
+- Opens full details when a ticket row is selected.
+- Formats JSON and includes a sample request.
+- Displays validation and API errors returned by Spring Boot.
+
+NOTES
+- The frontend is served by Spring Boot from the same origin, so no CORS
+  configuration is needed.
+- The customer UUID sample is syntactically valid. The current backend stores
+  customerId as a UUID value and does not verify a Customer record exists.
+- This is a local development UI, not an authenticated customer portal.
+- Ticket status is refreshed when the list is refreshed or a ticket is opened;
+  it does not use WebSocket/SSE polling.
